@@ -220,3 +220,124 @@ To execute all frontend tests at once use:
 ```bash
 ng test
 ```
+
+## 4️⃣ Architecture
+ 
+### 4.1 Domain model
+Persistent entities of the application, their attributes and relationships:
+ 
+```mermaid
+erDiagram
+    USER ||--o{ POST : "writes"
+    USER ||--o{ COMMENT : "writes"
+    USER }o--o{ POST : "likes"
+    USER }o--o{ COMMENT : "likes"
+    TOPIC ||--o{ POST : "groups"
+    POST ||--o{ COMMENT : "has"
+    COMMENT ||--o{ COMMENT : "replies"
+    POST ||--o{ IMAGE : "includes"
+    USER ||--o| IMAGE : "avatar"
+ 
+    USER {
+        long id
+        string username
+        string email
+        string passwordHash
+        string role
+    }
+    POST {
+        long id
+        string title
+        string content
+        datetime createdAt
+        datetime updatedAt
+    }
+    COMMENT {
+        long id
+        string content
+        datetime createdAt
+        datetime updatedAt
+    }
+    TOPIC {
+        long id
+        string name
+        string description
+    }
+    IMAGE {
+        long id
+        string name
+    }
+```
+> 📌 *TODO: adjust attributes/relationships to the final JPA entities (e.g. if images are stored as a separate entity or not).*
+ 
+### 4.2 REST API
+The REST API documentation is automatically generated using **springdoc-openapi** and exposed through Swagger UI. An HTML version is hosted using [raw.githack.com](https://raw.githack.com):
+🌐 [Api-docs.html](https://rawcdn.githack.com/codeurjc-students/2025-PixelForum/65f151c814cd4a7f095f490b6a65a9393d05e418/docs/api/api-docs.html)
+ 
+> 📌 *TODO: regenerate api-docs.html with the version 0.1 endpoints (comments, likes, images, admin) and update the commit hash in the link.*
+ 
+### 4.3 Server architecture
+The backend is organized in layers. Each layer only depends on the one below it:
+ 
+```mermaid
+classDiagram
+    direction TB
+    class RestControllers
+    class Services
+    class Repositories
+    class Entities
+    class DTOs
+    class Mappers
+    class Security
+ 
+    RestControllers --> Services
+    RestControllers --> DTOs
+    Services --> Repositories
+    Services --> Mappers
+    Mappers --> DTOs
+    Mappers --> Entities
+    Repositories --> Entities
+    Security --> Services
+```
+ 
+| Layer | Responsibility |
+|-------|----------------|
+| **REST Controllers** | Expose the REST endpoints, validate the input and translate HTTP requests/responses. They contain no business logic. |
+| **Services** | Business logic and authorization rules (e.g. only the author or an administrator can edit/delete a post or comment). |
+| **Repositories** | Data access with Spring Data JPA against MySQL. |
+| **Entities** | JPA persistent classes (domain model). |
+| **DTOs & Mappers** | DTOs define what is exchanged with the client; MapStruct mappers convert between entities and DTOs. |
+| **Security** | JWT authentication/authorization filters and security configuration. |
+ 
+> 📌 *TODO: replace the generic boxes by the real classes if your tutor asks for it (PostRestController, PostService, PostRepository…), but without attributes or methods.*
+ 
+### 4.4 Client architecture
+The Angular application is organized in these layers:
+ 
+```mermaid
+classDiagram
+    direction TB
+    class Components
+    class Services
+    class Models
+    class Routing
+    class Guards
+ 
+    Routing --> Components
+    Routing --> Guards
+    Guards --> Services
+    Components --> Services
+    Components --> Models
+    Services --> Models
+```
+ 
+| Layer | Responsibility |
+|-------|----------------|
+| **Components** | Render the UI and handle user interaction (feed, post detail, comments, profile, login…). |
+| **Services** | Communicate with the REST API through `HttpClient` and keep shared state (e.g. authentication). |
+| **Models** | TypeScript interfaces matching the DTOs of the API. |
+| **Routing & Guards** | Navigation between views and protection of routes depending on the user role. |
+ 
+> 📌 *TODO: adapt to the real components/services (e.g. CommentComponent, CommentListComponent, AuthService, PostService…).*
+ 
+---
