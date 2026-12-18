@@ -5,8 +5,9 @@
 - [Tools](#3️⃣-Tools)
 - [Architecture](#4️⃣-Architecture)
 - [Quality Control](#5️⃣-Quality-Control)
-- [Development Process](#6️⃣-Development-Process)
-- [Execution & Release](#7️⃣-Execution--Release)
+- [Deployment](#6️⃣-Deployment)
+- [Development Process](#7️⃣-Development-Process)
+- [Execution & Code Edition](#8️⃣-Execution--Code-Edition)
   
 ## 1️⃣ Introduction
 
@@ -16,10 +17,9 @@ Its architecture follows a **Single Page Application (SPA)** model , where the c
 The system is divided into three main layers:  
 - 🖥️ **Client (Frontend):** Developed with **Angular**, responsible for the graphical interface and routing without page reloads.  
 - 🧠 **Server (Backend):** Implemented with **Spring Boot**, which exposes a REST API that handles business logic, user authentication (JWT), and communication with the database. 
-- 🗄️ **Database:** A **MySQL** relational database that stores users, forum posts, comments, and related data.  
+- 🗄️ **Database:** A **MySQL** relational database that stores users, posts, comments, topics and related data.  
 
-Deployment is containerized with **Docker 🐳** and orchestrated using **Docker Compose**, allowing the system’s components to run as isolated services.  
-Continuous Integration and Deployment (CI/CD) pipelines are configured through **GitHub Actions**, automating build, testing, and deployment processes.
+In production, the Angular application is built and served by the Spring Boot server as static resources, so client and server are distributed in a **single Docker image**. Deployment is coordinated with **Docker Compose** (application + MySQL), and CI/CD pipelines are configured through **GitHub Actions**.
 
 ---
 
@@ -28,10 +28,10 @@ Continuous Integration and Deployment (CI/CD) pipelines are configured through *
 | Category | Description |
 |----------|-------------|
 | 🧩 **Type** | Web SPA + REST API (client–server architecture) |
-| 💻 **Technologies** | Java 21, Spring Boot, JPA, JWT, MapStruct, Angular, MySQL |
+| 💻 **Technologies** | Java 21, Spring Boot, JPA/Hibernate, JWT, MapStruct, Angular, MySQL |
 | 🛠️ **Tools** | Visual Studio Code, Git, GitHub Actions, Docker, Docker Compose |
-| ✅ **Quality Control** | Unit, integration & system tests (JUnit 5, Selenium), static analysis (Sonar), test coverage (JaCoCo) |
-| 🚀 **Deployment** | Dockerized services with Docker Compose |
+| ✅ **Quality Control** | Unit, integration & system tests (JUnit 5, Karma/Jasmine, Selenium, RestAssured), static analysis (Sonar), coverage (JaCoCo) |
+| 🚀 **Deployment** | Single Docker image published on DockerHub + Docker Compose |
 | 🔁 **Development Process** | Iterative & incremental workflow; Git for version control; CI/CD pipelines using GitHub Actions |
 
 ---
@@ -40,17 +40,13 @@ Continuous Integration and Deployment (CI/CD) pipelines are configured through *
 
 - **Angular** — Framework for building the SPA interface and managing client-side routing. It consumes REST endpoints to render data dynamically. 🌐 [Angular](https://angular.dev)
   
-- **Java 21 (Oracle JDK)** — Runtime used to execute the backend Spring Boot application. Provides the Java Virtual Machine (JVM) and standard libraries. 🌐 [Java](https://www.oracle.com/java/)
+- **Java 21** — Runtime used to execute the backend Spring Boot application (JRE 21 in the Docker image). 🌐 [Java](https://www.oracle.com/java/)
 
-- **Spring Boot** — Runtime framework for the backend, managing application lifecycle, dependency injection, and REST API execution. 🌐 [Spring Boot](https://spring.io)
+- **Spring Boot** — Runtime framework for the backend, managing application lifecycle, dependency injection, security and REST API execution. 🌐 [Spring Boot](https://spring.io)
 
-- **MySQL Server** — Database engine used to persist application data during runtime. 🌐 [MySQL](https://www.mysql.com)
-
-- **Node.js** — Runtime environment for executing the Angular build (serving the frontend in production). 🌐 [Node.js](https://nodejs.org)
-
-- **npm** — Package manager and execution tool for Angular scripts and frontend build tasks in production. 🌐 [npm](https://www.npmjs.com)
+- **MySQL Server** — Database engine used to persist application data. 🌐 [MySQL](https://www.mysql.com)
   
-- **Docker** — Container runtime that allows the application (backend, frontend, database) to run consistently across environments. 🌐 [Docker](https://www.docker.com)
+- **Docker & Docker Compose** — Docker runs the application in a container, and Docker Compose launches it together with the MySQL database as a single environment. 🌐 [Docker](https://www.docker.com) · [Docker Compose](https://docs.docker.com/compose)
 
 ---
 
@@ -62,9 +58,23 @@ Continuous Integration and Deployment (CI/CD) pipelines are configured through *
 
 - **GitHub** — Platform for hosting Git repositories, managing issues (Kanban board), pull requests, and CI/CD pipelines. 🌐 [GitHub](https://github.com)
 
-- **GitHub Actions:** Enables automated CI/CD workflows for testing and deployment. 🌐 [Github actions](https://github.com/features/actions)
+- **GitHub Actions:** Automated CI/CD workflows for testing, packaging and publishing. 🌐 [Github actions](https://github.com/features/actions)
 
-- **Docker & Docker Compose:** Used for containerizing and orchestrating the services (frontend, backend, database) into a reproducible deployment environment. 🌐 [Docker](https://www.docker.com)
+- **Maven:** Backend build and dependency management. 🌐 [Maven](https://maven.apache.org)
+
+- **npm / Angular CLI:** Frontend build and dependency management. 🌐 [npm](https://www.npmjs.com)
+
+- **springdoc-openapi / Swagger UI:** Generates the REST API documentation from the code. 🌐 [springdoc](https://springdoc.org)
+
+- **JUnit 5 and Mockito:** Backend unit and integration tests. 🌐 [JUnit](https://junit.org/junit5/) · [Mockito](https://site.mockito.org)
+
+- **Karma and Jasmine:** Frontend unit and integration tests. 🌐 [Karma](https://karma-runner.github.io) · [Jasmine](https://jasmine.github.io)
+
+- **Selenium and RestAssured:** System tests, at UI level and REST API level respectively. 🌐 [Selenium](https://www.selenium.dev) · [RestAssured](https://rest-assured.io)
+
+- **Sonar / JaCoCo:** Static analysis and backend coverage. 🌐 [Sonar](https://www.sonarsource.com) . [JaCoCo](https://www.jacoco.org)
+
+- **Postman:** Manual testing of the REST API. 🌐 [Postman](https://www.postman.com)
 
 ---
 
@@ -89,68 +99,170 @@ An HTML version is hosted using [raw.githack.com](https://raw.githack.com), prov
 
 ## 5️⃣ Quality Control
 
-This section describes the quality assurance strategy applied to **PixelForum**, including automated tests on both backend and frontend, system-level tests, API validation, and static code analysis using **SonarQube**.  
+This section describes the quality assurance strategy applied to **PixelForum**, including automated tests on both backend and frontend, system-level tests, API validation, and static code analysis. All of them run automatically in the CI pipeline.
 The goal of these quality controls is to ensure reliability, security, maintainability, and functional correctness across all components of the SPA + REST API architecture.
 
-### Server tests (Backend)
+### 5.1 Server tests (Backend)
 The backend (Spring Boot) includes automated tests that validate business logic, data access, and API behavior.
 
 #### ✔️ Types of backend tests
 - **Unit tests (JUnit 5 + Mockito):** Validate isolated service logic and utility classes without loading the Spring context. Dependencies such as repositories are mocked to ensure that only the business logic is tested in complete isolation.
-- **Integration tests (Spring Boot Test):** Validate the interaction between services and repositories within a full Spring application context. These tests run against the real MySQL database used in the development environment, ensuring that persistence operations and service behavior function correctly under realistic conditions.
-
+- **Integration tests (JUnit 5 + Spring Boot Test):** Validate the interaction between services and repositories within a full Spring context.
 
 #### 📊 Backend testing statistics
 ```bash
-mvn test
+mvn test -Dgroups='unit'
+mvn test -Dgroups='integration'
 ```
-###### Client tests (Frontend)e frontend (Angular) includes unit and integration tests that validate UI logic and service communication.
+> 📌 *TODO: add number of tests and JaCoCo coverage or picture.*
+
+### 5.2 Client tests (Frontend)
+The frontend (Angular) includes unit and integration tests that validate UI logic and service communication.
 
 #### ✔️ Types of client tests
 - **Unit tests (Karma + Jasmine):** Validate Angular components and services using Angular’s TestBed with mocked dependencies. These tests verify component logic, service behavior, and simplified DOM interactions in isolation, without relying on external modules or real network calls.
-- **Integration tests (Real API integration):** Validate the behavior of frontend services by performing real HTTP requests against the backend API. These tests ensure that the Angular application communicates correctly with the Spring Boot backend, verifying data flow and real network integration.
+- **Integration tests (Karma + Jasmine):** Validate frontend services by performing real HTTP requests against the running backend. These tests ensure that the Angular application communicates correctly with the Spring Boot backend, verifying data flow and real network integration.
 
 #### 📊 Frontend testing statistics
+```bash
+npm run test:unit
+npm run test:integration
+```
+> 📌 *TODO: add number of tests and coverage or picture.*
+
+### 5.3 System Tests
+System tests validate the application as a whole (frontend, backend and database) under real execution conditions. Two technologies are used: **Selenium WebDriver** for UI-level tests and **RestAssured** for API-level system tests.
+
+#### 📊 System testing statistics
+```bash
+mvn test -Dgroups='e2e'
+mvn test -Dgroups='selenium'
+```
+> 📌 *TODO: add number of tests and coverage or picture.*
+
+### 5.4 Static Code Analysis and Coverage (SonarCloud + JaCoCo)
+Code quality is continuously monitored with **SonarCloud**, the cloud version of SonarQube, and **JaCoCo** for test coverage. Both are integrated in the CI pipeline.
+
+#### 🔎 SonarCloud
+SonarCloud inspects the source code without executing it (backend and frontend) to detect bugs, code smells, security vulnerabilities (including security hotspots), and duplicated code. The project belongs to the **codeurjc-students** organization:
+
+🌐 [PixelForum on SonarCloud](https://sonarcloud.io/project/overview?id=codeurjc-students_2025-PixelForum)
+
+The analysis is evaluated against a **Quality Gate**: if the code does not meet the required conditions, the check fails and the pull request should not be merged.
+
+#### 📊 Test coverage
+Test coverage measures which lines and branches of the code are executed by the tests. The backend and the frontend use different tools:
+
+- **Backend:** coverage is measured with **JaCoCo**. The report is generated when running the backend tests:
+```bash
+mvn verify
+```
+  and it is available at `backend/coverage/index.html`.
+
+- **Frontend:** coverage is generated by the Angular test runner (Karma) when running the unit tests with coverage enabled:
 ```bash
 npm run test:coverage
 ```
 
-## System Tests
-System tests validate the behavior of the application as a whole, combining the frontend, backend, and data layers under real execution conditions. These tests do not isolate components; instead, they verify the end-to-end functionality from the user perspective or through full backend interactions. Two technologies are used in this project for system testing: Selenium WebDriver for UI-level tests and RestAssured for backend API-level system verification.
-
-### Static Code Analysis (SonarQube)
-Static code analysis was performed using SonarQube, a tool that inspects the source code without executing it. SonarQube helps to identify potential bugs, code smells, security vulnerabilities, and maintainability issues, providing an overall quality assessment of the project.
-
-## 6️⃣ Development Process
-The development process followed an iterative and incremental approach, based on the principles of the Agile manifesto. Some best practices from Extreme Programming (XP) and Kanban were applied to improve code quality, collaboration, and task management. Although Scrum was not formally implemented, the process emphasizes continuous improvement, frequent deliveries, and incremental progress.
-
-### 🧠 Task Management
-- Tasks tracked through **GitHub Issues**.  
-- Visual workflow managed via **GitHub Projects** (Kanban board). *Captura*
-
-### 🌿 Version Control
-- Repository managed with **Git**.  
-- Branching strategy:  
-  - `main` → stable release branch  
-  - `feature` → branch for developing new features; merged into main after review and testing
-  - `fix` → branch for bug fixes; merged into main once the issue is resolved and tested
-- **Metrics:** ~300 commits and 20+ branches over development lifecycle.  
-
-### ⚙️ Continuous Integration / Deployment
-- **CI pipeline:** Runs automated tests, builds Docker images, and performs static analysis.  
-- **CD pipeline:** Deploys the latest stable version using Docker Compose.  
+> 📌 *TODO: add a screenshot of the SonarCloud dashboard and, optionally, of the JaCoCo report + coverage percentage for backend and frontend.*
 
 ---
 
-## 7️⃣ Execution & Release
+## 6️⃣ Deployment
+ 
+### 6.1 Packaging and distribution
+- **Single Docker image** for client and server: a multi-stage `Dockerfile` builds the Angular application, then the Spring Boot application (embedding the Angular build as static resources) and finally generates a lightweight JRE 21 image.
+- **Docker Compose** coordinates the two services: the application (HTTPS on port **443**) and the **MySQL** database, with a healthcheck so the application only starts when the database is ready.
+- The image and the compose file are published on DockerHub by the CD pipeline:
+  - 🐳 Image: [martingutpar/pixelforum](https://hub.docker.com/r/martingutpar/pixelforum)
+  - 📦 Compose file (OCI artifact): [martingutpar/pixelforum-compose](https://hub.docker.com/r/martingutpar/pixelforum-compose)
 
-### 7.1 **Clone the repository:**
+### 6.2 Image tags
+| Tag | Meaning |
+|-----|---------|
+| `dev` | Latest development version |
+| `x.y` (e.g. `0.1`) | Released version |
+| `branch-datetime-commit` | Build of a specific branch/commit |
+ 
+### 6.3 Running in production
+See the [Execution](../README.md#-Execution) section of the README.
+ 
+---
+
+## 7️⃣ Development Process
+The development process follows an iterative and incremental approach, based on the principles of the Agile manifesto, and relies on some best practices from Extreme Programming (XP), such as continuous integration, automated testing and frequent small deliveries, and from Kanban, such as visual task management and limiting work in progress. Scrum has not been applied, since there are no sprints, roles or ceremonies.
+
+### 🧠 Task Management
+- Tasks tracked through **GitHub Issues**, organized by phase.  
+- Visual workflow managed with a **GitHub Projects** Kanban board.
+> 📌 *TODO: add board screenshot.*  todo 🌐 [PixelForum Kanban board](https://github.com/orgs/codeurjc-students/projects/35)
+
+### 🌿 Git
+The source code is managed in a single **Git** repository hosted on GitHub, which contains both the backend and the frontend. The branching strategy is:
+- `main`: stable branch. It only receives code through pull requests that pass the CI.
+- `feature/*`: one branch per new functionality, merged into `main` after review and testing.
+- `fix/*`: bug fixes, merged into `main` once solved and tested.
+
+| Metric | Value |
+|--------|-------|
+| Commits | TODO |
+| Branches created | TODO |
+| Pull requests | TODO |
+| Releases | TODO |
+
+### ⚙️ Continuous Integration / Continuous Delivery
+The automated workflows are defined with **GitHub Actions** (`.github/workflows`).
+
+#### Continuous Integration
+| Workflow | Trigger | Tasks |
+|----------|---------|-------|
+| `Basic Quality Control` | Push to any branch except `main` (only if backend or frontend code changes), or manually | Two independent chains of jobs, one per part of the project:<br>• Backend: compilation → unit tests.<br>• Frontend: compilation → unit tests. |
+| `Complete Quality Control` | Pull request to `main` (only if backend or frontend code changes), or manually | Backend chain: compilation → unit tests → integration tests → system tests.<br>Frontend chain: compilation → unit tests → integration tests (running the backend with the `test` profile) → system tests with Selenium (running the Angular application). |
+| `SonarCloud` | Push or pull request to `main` (only if backend or frontend code changes), or manually | Runs the backend tests with JaCoCo and sends the code analysis and the backend coverage to SonarCloud. |
+
+The jobs of each chain depend on the previous one, so a failing step stops the rest. In this way, the quick `Basic Quality Control` gives feedback during development, and the `Complete Quality Control` and `SonarCloud` workflows verify the pull request before it is merged into `main`.
+
+#### Continuous Delivery
+The `Publish Docker image and compose` workflow builds the application image from `docker/Dockerfile`, publishes it on DockerHub, and publishes the Docker Compose file as an OCI artifact pointing to that image. The tags depend on what triggers it:
+
+| Trigger | Published tags | Use |
+|---------|----------------|-----|
+| Push to `main` (merge of a development branch) | `dev` | Latest development version |
+| GitHub release published (e.g. `0.1`) | `0.1`, `0.1.0` and `latest` | Stable release |
+| Manual run on any branch or commit | `<branch>-<date>-<time>-<commit>` | Test build of a specific version |
+
+Both the image (`pixelforum`) and the compose file (`pixelforum-compose`) are published with the same tags, and the published compose always references the main tag of its image. The DockerHub credentials are stored as GitHub secrets.
+
+### 🏷️ Versioning
+PixelForum uses a version number with the format `MAJOR.MINOR.PATCH`:
+- **Release versions (`0.1`, `0.2`, `1.0`):** each one is published when the functionalities planned for a development phase are completed and tested: basic functionalities for `0.1`, intermediate for `0.2` and advanced for `1.0`.
+- **Intermediate versions (`0.1.1`, `0.1.2`…):** correspond to the incremental steps developed between two releases, such as new parts of a functionality, fixes and improvements.
+
+Release procedure:
+1. The functionalities of the version are developed in `feature/*` and `fix/*` branches, and merged into `main` through pull requests that pass the CI.
+2. When the version is complete, it is released: the CD pipeline builds the Docker image and publishes it on DockerHub with the number of that version.
+3. The documentation is updated with the new functionalities and the table below.
+ 
+| Version | Date | Description |
+|---------|------|-------------|
+| 0.1 | TODO/TODO/2026 | Basic functionalities: registration/login, posts, topics, comments and replies, likes, image upload, public profiles, admin moderation, Docker packaging. |
+| 0.2 | — | Intermediate functionalities (planned). |
+| 1.0 | — | Advanced functionalities (planned). |
+
+---
+
+## 8️⃣ Execution & Code Edition
+
+### 8.1 **Clone the repository:**
 To start working with the project, clone the Git repository using the following command:
 ```bash
 git clone https://github.com/username/pixelforum.git
+cd 2025-PixelForum
 ```
 
-### 7.2 **Execution**
+### 8.2 **Execution**
+To run the application from the source code you need **Java 21**, **Maven**, **Node.js 22** with npm, and **Docker** (or a local MySQL installation) for the database.
+
 #### Backend (Spring Boot)
 1. Ensure that the MySQL database is running locally. For example, start the MySQL server and make sure the database dbpixelforum exists, or create it using:
 ```sql
@@ -163,7 +275,7 @@ cd backend
 mvn spring-boot:run
 ```
 The backend server will start at:
-[http://localhost:8080](http://localhost:8080)
+[https://localhost:8443](https://localhost:8443)
 
 #### Frontend (Angular)
 1. Navigate to the frontend directory:
@@ -175,51 +287,73 @@ cd frontend
 npm start
 ```
 The frontend will be available at:
-[http://localhost:4200](http://localhost:4200)
-It will communicate with the backend API at [http://localhost:8080](http://localhost:8080).
+[https://localhost:4200](https://localhost:4200)
+It will communicate with the backend API at [https://localhost:8443](https://localhost:8443).
 
-### 7.3 Using Development Tools
-- IDE / Editor: The project can be edited using IntelliJ IDEA or Visual Studio Code. These environments provide syntax highlighting, debugging tools, and integration with Git.
+### 8.3 Using Development Tools
+- **IDE / Editor:** The project can be edited using IntelliJ IDEA or Visual Studio Code. These environments provide syntax highlighting, debugging tools, and integration with Git.
+- **Git and GitHub:** work is done in `feature/*` or `fix/*` branches, and merged into `main` with pull requests (see [Git](#-git)).
+- **Postman:** used to try the REST API without the frontend. The file [`Postman_collection.json`](Postman_collection.json) contains examples of requests for all the API operations with sample data. To use it:
+  1. Start the backend (see [Execution](#82-execution)).
+  2. In Postman, click on *Import* and select the file.
+  3. Disable *SSL certificate verification* in Postman settings, since the server uses a self-signed certificate.
+- **Swagger UI:** the API documentation can also be explored (and tried) at **https://localhost:8443/swagger-ui.html** while the backend is running. TODO ver si pongo el link estatico raro ese tambien
 
-- Postman / REST Client: Use Postman or similar tools to interact with the backend REST API. The provided Postman collection includes examples for all API endpoints with sample data. Import the file Postman_collection.json to send GET, POST, PUT, and DELETE requests easily.
-
-### 7.4 Running Tests
+### 8.4 Running Tests
 #### Backend
-Unit Tests:
+From the `backend` folder:
 ```bash
-mvn test -Dgroups=unit
+mvn test -Dgroups='unit'          # unit tests
+mvn test -Dgroups='integration'   # integration tests
+mvn test -Dgroups='e2e'           # backend system tests (RestAssured)
 ```
-Integration Tests: 
-```bash
-mvn test -Dgroups=integration
-```
-System / E2E Tests:
-```bash
-mvn test -Dgroups=e2e
-```
-To execute all backend and system tests at once use:
-```bash
-mvn test
-```
+The coverage report is generated with `mvn verify` (see [5.4](#54-static-code-analysis-and-coverage-sonarcloud--jacoco)).
 
 #### Frontend
-Unit Tests:
+From the `frontend` folder:
 ```bash
-npm run test:unit
+npm run test:unit                 # unit tests
+npm run test:coverage             # unit tests with coverage report
 ```
-Integration Tests: *the application most be running in order to execute the tests*
-```bash
-npm run test:integartion
-```
-System / E2E Tests: *the application most be running in order to execute the tests*
+Integration tests need the backend running with the `test` profile:
 ```bash
 cd backend
-mvn -Dtest=UISystemTest test
+mvn spring-boot:run -Dspring-boot.run.profiles=test
 ```
-To execute all frontend tests at once use:
+and then, in another terminal:
 ```bash
-ng test
+cd frontend
+npm run test:integration
 ```
+System tests (Selenium) need the Angular application running in test mode:
+```bash
+cd frontend
+npm run start:test
+```
+and then, in another terminal:
+```bash
+cd backend
+mvn test -Dgroups='selenium'
+```
+These tests, as well as the unit and integration tests, are also executed automatically by the [CI workflows](#️-continuous-integration--continuous-delivery).
+
+### 8.5 Creating a release
+Releases are created from `main` once all the functionalities of the version are merged:
+1. Update the version number in the backend (`pom.xml`) and in the frontend (`package.json`), and merge it into `main` through a pull request that passes the CI.
+2. In GitHub, go to *Releases* → *Draft a new release*, create a new tag with the release number (e.g. `0.1`) targeting `main`, write the description with the new functionalities and publish it.
+3. Publishing the release triggers the `Publish Docker image and compose` workflow, which publishes the Docker image and the compose file on DockerHub with the tags of that version and `latest` (see [Continuous Delivery](#continuous-delivery)).
+4. Check in DockerHub that the new tags are available, and update the version table of the [Versioning](#️-versioning) section.
+
+An image of any branch or commit can also be published manually, without creating a release, from the *Actions* tab → *Publish Docker image and compose* → *Run workflow*.
+
+
+
+
+
+
+
+
+
 
 ## 4️⃣ Architecture
  
