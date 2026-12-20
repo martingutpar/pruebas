@@ -80,7 +80,7 @@ In production, the Angular application is built and served by the Spring Boot se
 
 ## 4️⃣ Architecture
 
-### Deployment Architecture
+### 4.1 Deployment Architecture
 
 The application follows a **microservices-inspired deployment architecture**, with independent processes for the backend, frontend, and database:
 - 🖥️ **Frontend (Angular)** — Runs as a separate process, served via **Node.js**, consuming the backend REST API.
@@ -89,11 +89,201 @@ The application follows a **microservices-inspired deployment architecture**, wi
 
 All services communicate using standard protocols: the frontend and backend interact via **REST over HTTPS** (backend on port **8443**, frontend on port **4200**), while the backend connects to the database using **TCP/IP** (MySQL on port **3306**).
 
-### API REST
+### 4.1 Deployment architecture
 
-The REST API documentation is automatically generated using **springdoc-openapi** and made available via Swagger UI.  
-An HTML version is hosted using [raw.githack.com](https://raw.githack.com), providing a live view of the API specification, here:
- 🌐 [Api-docs.html](https://rawcdn.githack.com/codeurjc-students/2025-PixelForum/65f151c814cd4a7f095f490b6a65a9393d05e418/docs/api/api-docs.html)
+The application is deployed as independent processes that communicate through standard protocols:
+
+```mermaid
+flowchart LR
+    B["🌐 Browser<br/>(Angular SPA)"] -- "HTTPS (REST + static files)<br/>port 443" --> S["🧠 Application container<br/>Spring Boot (Java 21)"]
+    S -- "JDBC / TCP<br/>port 3306" --> D[("🗄️ MySQL container")]
+```
+
+- 🖥️ **Frontend (Angular):** in production, it is compiled to static files that are served by the Spring Boot server, so it is not an independent process. The code runs in the user's browser and consumes the REST API.
+- 🧠 **Backend (Spring Boot):** independent process (Docker container) that serves the Angular application and exposes the REST API over **HTTPS** (port **443** in the Docker deployment).
+- 🗄️ **Database (MySQL):** independent process (Docker container), accessed by the backend through the **JDBC** protocol over TCP/IP (port **3306**).
+
+During development, the frontend runs as a separate process with the Angular development server (port **4200**) and the backend listens on port **8443**. See [Execution & Code Edition](#8️⃣-Execution--Code-Edition).
+
+### 4.2 Domain model
+
+The domain model is made up of five persistent entities, stored in the MySQL database through JPA. The following diagram shows their attributes and the relationships between them:
+
+```mermaid
+erDiagram
+    USER ||--o{ POST : "writes"
+    USER ||--o{ COMMENT : "writes"
+    USER }o--o{ POST : "likes"
+    USER }o--o{ COMMENT : "likes"
+    TOPIC ||--o{ POST : "groups"
+    POST ||--o{ COMMENT : "has"
+    COMMENT ||--o{ COMMENT : "replies to"
+    POST ||--o{ IMAGE : "includes"
+    USER ||--o| IMAGE : "has avatar"
+
+    USER {
+        long id PK
+        string username
+        string email
+        string passwordHash
+        string role
+    }
+    POST {
+        long id PK
+        string title
+        string content
+        datetime createdAt
+        datetime updatedAt
+    }
+    COMMENT {
+        long id PK
+        string content
+        datetime createdAt
+        datetime updatedAt
+    }
+    TOPIC {
+        long id PK
+        string name
+        string description
+    }
+    IMAGE {
+        long id PK
+        string name
+    }
+```
+
+| Entity | Description |
+|--------|-------------|
+| **User** | Platform user, registered or administrator (`role`). Authors posts and comments, and can like both. |
+| **Post** | Discussion created by a user. Belongs to one topic, can include several images and receive likes. |
+| **Comment** | Comment on a post. It can reply to another comment, and can receive likes. |
+| **Topic** | Game or genre that groups posts. |
+| **Image** | Image file stored by the server, used as user avatar or attached to a post. |
+
+> 📌 *TODO: adjust it to the real JPA entities (e.g. if images are stored as an entity or as a file path in the owner).*
+
+### 4.3 API REST
+
+The REST API documentation is automatically generated from the code using **springdoc-openapi**, and can be explored with Swagger UI while the backend is running. An HTML version of the OpenAPI specification is hosted with [raw.githack.com](https://raw.githack.com): 🌐 [Api-docs.html](https://rawcdn.githack.com/codeurjc-students/2025-PixelForum/65f151c814cd4a7f095f490b6a65a9393d05e418/docs/api/api-docs.html)
+
+### 4.4 Server architecture
+
+The backend follows a layered architecture. A request goes through the **controllers**, which handle the HTTP communication, then through the **services**, which contain the business logic, and finally through the **repositories**, which access the database. Each layer only depends on the one below it, so the controllers never access the repositories directly. The diagram shows these layers and the main classes of each one; the responsibilities of every layer are described below the diagram.
+
+```mermaid
+classDiagram
+    direction TB
+    namespace Controllers {
+        class PostRestController
+        class CommentRestController
+        class UserRestController
+        class TopicRestController
+        class AuthRestController
+    }
+    namespace Services {
+        class PostService
+        class CommentService
+        class UserService
+        class TopicService
+        class ImageService
+    }
+    namespace Repositories {
+        class PostRepository
+        class CommentRepository
+        class UserRepository
+        class TopicRepository
+    }
+    namespace Domain {
+        class Post
+        class Comment
+        class User
+        class Topic
+    }
+    namespace DTOs {
+        class PostDTO
+        class CommentDTO
+        class UserDTO
+        class TopicDTO
+    }
+
+    PostRestController --> PostService
+    CommentRestController --> CommentService
+    UserRestController --> UserService
+    TopicRestController --> TopicService
+    AuthRestController --> UserService
+    PostService --> PostRepository
+    PostService --> ImageService
+    CommentService --> CommentRepository
+    UserService --> UserRepository
+    TopicService --> TopicRepository
+    PostRepository --> Post
+    CommentRepository --> Comment
+    UserRepository --> User
+    TopicRepository --> Topic
+    PostRestController ..> PostDTO
+    CommentRestController ..> CommentDTO
+    UserRestController ..> UserDTO
+    TopicRestController ..> TopicDTO
+```
+
+| Layer | Responsibility |
+|-------|----------------|
+| **Controllers** | Expose the REST endpoints. They receive the HTTP requests, validate the input, call the services and build the responses (status codes and DTOs). They contain no business logic. |
+| **Services** | Business logic and authorization rules (for example, only the author or an administrator can modify a post or a comment). They coordinate repositories and the storage of images. |
+| **Repositories** | Data access with Spring Data JPA. They store and query the entities in MySQL. |
+| **Domain (entities)** | JPA persistent classes that represent the domain model. |
+| **DTOs and mappers** | DTOs define the data exchanged with the client without exposing the entities. MapStruct mappers convert between entities and DTOs. |
+| **Security** | JWT authentication and authorization filters, and the access rules of each endpoint by role. |
+
+> 📌 *TODO: adapt the class names to the real ones. The `Security` layer and the mappers are not drawn to keep the diagram readable; add them if your tutor wants them.*
+
+### 4.5 Client architecture
+
+The Angular application separates the user interface from the communication with the server: the **components** render the views and delegate the data access to the **services**, which communicate with the REST API and exchange data through **models**. The diagram shows these layers and the main classes of each one; the responsibilities of every layer are described below it.
+
+```mermaid
+classDiagram
+    direction TB
+    namespace Components {
+        class FeedComponent
+        class PostDetailComponent
+        class PostFormComponent
+        class CommentComponent
+        class ProfileComponent
+        class LoginComponent
+    }
+    namespace Services {
+        class PostService
+        class CommentService
+        class UserService
+        class AuthService
+    }
+    namespace Models {
+        class Post
+        class Comment
+        class User
+    }
+
+    FeedComponent --> PostService
+    PostDetailComponent --> PostService
+    PostDetailComponent --> CommentComponent
+    PostFormComponent --> PostService
+    CommentComponent --> CommentService
+    ProfileComponent --> UserService
+    LoginComponent --> AuthService
+    PostService --> Post
+    CommentService --> Comment
+    UserService --> User
+```
+
+| Layer | Responsibility |
+|-------|----------------|
+| **Components** | Render the user interface (feed, post detail, comments, profile, login…) and handle user interaction. They obtain the data through the services. |
+| **Services** | Communicate with the REST API using `HttpClient` and manage the shared state, such as the authenticated user. |
+| **Models** | TypeScript interfaces that match the DTOs of the API. |
+| **Routing and guards** | Navigation between views and protection of the routes depending on the role of the user. |
+
+> 📌 *TODO: replace the names with the real components and services, and add the routing/guards if you want to show them.*
 
 ---
 
@@ -345,133 +535,3 @@ Releases are created from `main` once all the functionalities of the version are
 4. Check in DockerHub that the new tags are available, and update the version table of the [Versioning](#️-versioning) section.
 
 An image of any branch or commit can also be published manually, without creating a release, from the *Actions* tab → *Publish Docker image and compose* → *Run workflow*.
-
-
-
-
-
-
-
-
-
-
-## 4️⃣ Architecture
- 
-### 4.1 Domain model
-Persistent entities of the application, their attributes and relationships:
- 
-```mermaid
-erDiagram
-    USER ||--o{ POST : "writes"
-    USER ||--o{ COMMENT : "writes"
-    USER }o--o{ POST : "likes"
-    USER }o--o{ COMMENT : "likes"
-    TOPIC ||--o{ POST : "groups"
-    POST ||--o{ COMMENT : "has"
-    COMMENT ||--o{ COMMENT : "replies"
-    POST ||--o{ IMAGE : "includes"
-    USER ||--o| IMAGE : "avatar"
- 
-    USER {
-        long id
-        string username
-        string email
-        string passwordHash
-        string role
-    }
-    POST {
-        long id
-        string title
-        string content
-        datetime createdAt
-        datetime updatedAt
-    }
-    COMMENT {
-        long id
-        string content
-        datetime createdAt
-        datetime updatedAt
-    }
-    TOPIC {
-        long id
-        string name
-        string description
-    }
-    IMAGE {
-        long id
-        string name
-    }
-```
-> 📌 *TODO: adjust attributes/relationships to the final JPA entities (e.g. if images are stored as a separate entity or not).*
- 
-### 4.2 REST API
-The REST API documentation is automatically generated using **springdoc-openapi** and exposed through Swagger UI. An HTML version is hosted using [raw.githack.com](https://raw.githack.com):
-🌐 [Api-docs.html](https://rawcdn.githack.com/codeurjc-students/2025-PixelForum/65f151c814cd4a7f095f490b6a65a9393d05e418/docs/api/api-docs.html)
- 
-> 📌 *TODO: regenerate api-docs.html with the version 0.1 endpoints (comments, likes, images, admin) and update the commit hash in the link.*
- 
-### 4.3 Server architecture
-The backend is organized in layers. Each layer only depends on the one below it:
- 
-```mermaid
-classDiagram
-    direction TB
-    class RestControllers
-    class Services
-    class Repositories
-    class Entities
-    class DTOs
-    class Mappers
-    class Security
- 
-    RestControllers --> Services
-    RestControllers --> DTOs
-    Services --> Repositories
-    Services --> Mappers
-    Mappers --> DTOs
-    Mappers --> Entities
-    Repositories --> Entities
-    Security --> Services
-```
- 
-| Layer | Responsibility |
-|-------|----------------|
-| **REST Controllers** | Expose the REST endpoints, validate the input and translate HTTP requests/responses. They contain no business logic. |
-| **Services** | Business logic and authorization rules (e.g. only the author or an administrator can edit/delete a post or comment). |
-| **Repositories** | Data access with Spring Data JPA against MySQL. |
-| **Entities** | JPA persistent classes (domain model). |
-| **DTOs & Mappers** | DTOs define what is exchanged with the client; MapStruct mappers convert between entities and DTOs. |
-| **Security** | JWT authentication/authorization filters and security configuration. |
- 
-> 📌 *TODO: replace the generic boxes by the real classes if your tutor asks for it (PostRestController, PostService, PostRepository…), but without attributes or methods.*
- 
-### 4.4 Client architecture
-The Angular application is organized in these layers:
- 
-```mermaid
-classDiagram
-    direction TB
-    class Components
-    class Services
-    class Models
-    class Routing
-    class Guards
- 
-    Routing --> Components
-    Routing --> Guards
-    Guards --> Services
-    Components --> Services
-    Components --> Models
-    Services --> Models
-```
- 
-| Layer | Responsibility |
-|-------|----------------|
-| **Components** | Render the UI and handle user interaction (feed, post detail, comments, profile, login…). |
-| **Services** | Communicate with the REST API through `HttpClient` and keep shared state (e.g. authentication). |
-| **Models** | TypeScript interfaces matching the DTOs of the API. |
-| **Routing & Guards** | Navigation between views and protection of routes depending on the user role. |
- 
-> 📌 *TODO: adapt to the real components/services (e.g. CommentComponent, CommentListComponent, AuthService, PostService…).*
- 
----
