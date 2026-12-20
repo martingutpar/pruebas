@@ -160,11 +160,12 @@ erDiagram
 | **Topic** | Game or genre that groups posts. |
 | **Image** | Image file stored by the server, used as user avatar or attached to a post. |
 
-> 📌 *TODO: adjust it to the real JPA entities (e.g. if images are stored as an entity or as a file path in the owner).*
+> 📌 *TODO: adjust it to the real JPA entities (e.g. if images are stored as an entity or as a file path in the owrner).*
 
 ### 4.3 API REST
 
 The REST API documentation is automatically generated from the code using **springdoc-openapi**, and can be explored with Swagger UI while the backend is running.
+
 An HTML version of the OpenAPI specification is hosted with [raw.githack.com](https://raw.githack.com): 🌐 [Api-docs.html](https://rawcdn.githack.com/codeurjc-students/2025-PixelForum/65f151c814cd4a7f095f490b6a65a9393d05e418/docs/api/api-docs.html)
 
 ### 4.4 Server architecture
